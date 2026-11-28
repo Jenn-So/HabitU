@@ -3,6 +3,7 @@ export type Habito = {
   id: string;
   nome: string;
   criadoEm: string; // data de criação em formato de texto
+  horario?: string; // opcional: horário limite no formato "HH:MM", como "12:00"
 };
 
 // Quais hábitos foram feitos em cada dia.
