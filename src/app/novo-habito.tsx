@@ -4,31 +4,47 @@ import { useRouter } from 'expo-router';
 import { carregarHabitos, salvarHabitos } from '../armazenamento';
 import type { Habito } from '../tipos';
 
+// Deixa só números (máximo 4) e coloca os dois pontos: "1830" vira "18:30".
+function formatarHorario(texto: string): string {
+  const numeros = texto.replace(/\D/g, '').slice(0, 4);
+  if (numeros.length <= 2) return numeros;
+  return `${numeros.slice(0, 2)}:${numeros.slice(2)}`;
+}
+
+// Confere se o texto é um horário válido, de 00:00 a 23:59.
+function horarioValido(texto: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(texto);
+}
+
 export default function NovoHabitoScreen() {
   const router = useRouter();
 
-  // Estado: o texto que está sendo digitado. Começa vazio.
   const [nome, setNome] = useState('');
+  const [horario, setHorario] = useState('');
+  const [erro, setErro] = useState('');
 
-  // Roda quando aperta "Salvar". É async porque ler e guardar levam um instante.
   async function salvar() {
-    // 1. Validar: tira espaços das pontas e não salva se ficou vazio.
     const nomeLimpo = nome.trim();
     if (nomeLimpo === '') return;
 
-    // 2. Montar o hábito novo, seguindo o molde Habito.
+    // O horário é opcional, mas se foi preenchido precisa estar certo.
+    if (horario !== '' && !horarioValido(horario)) {
+      setErro('Use o formato HH:MM, como 08:30 ou 18:00.');
+      return;
+    }
+    setErro('');
+
     const novoHabito: Habito = {
       id: Date.now().toString(),
       nome: nomeLimpo,
       criadoEm: new Date().toISOString(),
+      // Se o campo ficou vazio, o hábito fica sem horário.
+      horario: horario === '' ? undefined : horario,
     };
 
-    // 3. Ler a lista atual, 4. acrescentar o novo, 5. guardar.
     const habitos = await carregarHabitos();
-    const novaLista = [...habitos, novoHabito];
-    await salvarHabitos(novaLista);
+    await salvarHabitos([...habitos, novoHabito]);
 
-    // 6. Voltar para a tela anterior.
     router.back();
   }
 
@@ -41,6 +57,19 @@ export default function NovoHabitoScreen() {
         value={nome}
         onChangeText={setNome}
       />
+
+      <Text style={styles.label}>Horário limite (opcional)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex.: 12:00"
+        value={horario}
+        onChangeText={(texto) => setHorario(formatarHorario(texto))}
+        keyboardType="number-pad"
+        maxLength={5}
+      />
+
+      {erro !== '' && <Text style={styles.erro}>{erro}</Text>}
+
       <Pressable style={styles.botao} onPress={salvar}>
         <Text style={styles.botaoTexto}>Salvar</Text>
       </Pressable>
@@ -59,6 +88,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: 16,
   },
+  erro: { color: '#E74C3C', fontSize: 14, marginBottom: 12 },
   botao: {
     backgroundColor: '#E84393',
     padding: 16,
