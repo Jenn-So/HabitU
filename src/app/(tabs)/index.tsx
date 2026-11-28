@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Text, FlatList, Pressable, Alert, StyleSheet } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import {
@@ -7,7 +7,7 @@ import {
   carregarConclusoes,
   salvarConclusoes,
 } from '../../armazenamento';
-import { dataDeHoje } from '../../datas';
+import { dataDeHoje, horarioJaPassou } from '../../datas';
 import type { Habito, Conclusoes } from '../../tipos';
 
 export default function HojeScreen() {
@@ -15,6 +15,14 @@ export default function HojeScreen() {
 
   const [habitos, setHabitos] = useState<Habito[]>([]);
   const [conclusoes, setConclusoes] = useState<Conclusoes>({});
+
+  // Relógio: a cada 60 segundos muda este número, o que faz a tela se
+  // redesenhar e reavaliar quem já está atrasado.
+  const [, setTique] = useState(0);
+  useEffect(() => {
+    const relogio = setInterval(() => setTique((n) => n + 1), 60000);
+    return () => clearInterval(relogio); // limpeza ao sair da tela
+  }, []);
 
   const hoje = dataDeHoje();
   const feitosHoje = conclusoes[hoje] ?? [];
@@ -40,12 +48,9 @@ export default function HojeScreen() {
     await salvarConclusoes(novasConclusoes);
   }
 
-  // Apaga o hábito de verdade (só é chamada depois da confirmação).
   async function excluir(idHabito: string) {
-    // Lista nova sem o hábito excluído.
     const novaLista = habitos.filter((h) => h.id !== idHabito);
 
-    // Tira o id desse hábito de todos os dias já registrados.
     const novasConclusoes: Conclusoes = {};
     for (const dia in conclusoes) {
       novasConclusoes[dia] = conclusoes[dia].filter((id) => id !== idHabito);
@@ -57,7 +62,6 @@ export default function HojeScreen() {
     await salvarConclusoes(novasConclusoes);
   }
 
-  // Mostra a caixinha de confirmação antes de excluir.
   function confirmarExclusao(habito: Habito) {
     Alert.alert('Excluir hábito', `Deseja excluir "${habito.nome}"?`, [
       { text: 'Cancelar', style: 'cancel' },
@@ -69,26 +73,49 @@ export default function HojeScreen() {
     <View style={styles.container}>
       <FlatList
         data={habitos}
-        extraData={conclusoes}
+        extraData={[conclusoes, hoje]}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <Text style={styles.vazio}>
             Nenhum hábito ainda. Toque em "+ Novo hábito" para começar.
           </Text>
         }
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Pressable onPress={() => alternar(item.id)} hitSlop={10}>
-              <Text style={styles.check}>
-                {feitosHoje.includes(item.id) ? '✅' : '⬜'}
-              </Text>
-            </Pressable>
-            <Text style={styles.nome}>{item.nome}</Text>
-            <Pressable onPress={() => confirmarExclusao(item)} hitSlop={10}>
-              <Text style={styles.lixeira}>🗑️</Text>
-            </Pressable>
-          </View>
-        )}
+        renderItem={({ item }) => {
+          const feito = feitosHoje.includes(item.id);
+          // Atrasado = tem horário, já passou dele e ainda não foi feito hoje.
+          const atrasado =
+            !feito && !!item.horario && horarioJaPassou(item.horario);
+
+          return (
+            <View
+              style={[
+                styles.card,
+                feito && styles.cardFeito,
+                atrasado && styles.cardAtrasado,
+              ]}
+            >
+              <Pressable onPress={() => alternar(item.id)} hitSlop={10}>
+                <Text style={styles.check}>{feito ? '✅' : '⬜'}</Text>
+              </Pressable>
+
+              <View style={styles.textos}>
+                <Text style={[styles.nome, feito && styles.nomeFeito]}>
+                  {item.nome}
+                </Text>
+                {!!item.horario && (
+                  <Text style={[styles.horario, atrasado && styles.horarioAtrasado]}>
+                    {atrasado ? 'Atrasado · até ' : 'Até '}
+                    {item.horario}
+                  </Text>
+                )}
+              </View>
+
+              <Pressable onPress={() => confirmarExclusao(item)} hitSlop={10}>
+                <Text style={styles.lixeira}>🗑️</Text>
+              </Pressable>
+            </View>
+          );
+        }}
       />
       <Pressable style={styles.botao} onPress={() => router.push('/novo-habito')}>
         <Text style={styles.botaoTexto}>+ Novo hábito</Text>
@@ -106,10 +133,18 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderRadius: 12,
-    backgroundColor: '#FDEAF3',
+    backgroundColor: '#F2F2F2', // normal: cinza claro
+    borderWidth: 2,
+    borderColor: 'transparent', // borda invisível, para o card não "pular"
   },
+  cardFeito: { backgroundColor: '#E6F7EC', borderColor: '#2ECC71' },
+  cardAtrasado: { backgroundColor: '#FFE3E3', borderColor: '#E74C3C' },
   check: { fontSize: 22, marginRight: 12 },
-  nome: { flex: 1, fontSize: 16 },
+  textos: { flex: 1 },
+  nome: { fontSize: 16 },
+  nomeFeito: { textDecorationLine: 'line-through', color: '#888' },
+  horario: { fontSize: 13, color: '#666', marginTop: 2 },
+  horarioAtrasado: { color: '#C0392B', fontWeight: 'bold' },
   lixeira: { fontSize: 20 },
   botao: {
     backgroundColor: '#E84393',
