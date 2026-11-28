@@ -8,3 +8,13 @@ export function dataDeHoje(): string {
   const dia = String(agora.getDate()).padStart(2, '0');
   return `${ano}-${mes}-${dia}`;
 }
+
+// Diz se o horário "HH:MM" já passou hoje, comparando com a hora atual do celular.
+export function horarioJaPassou(horario: string): boolean {
+  // "11:00" vira [11, 0]. map(Number) converte os textos em números.
+  const [horas, minutos] = horario.split(':').map(Number);
+  const agora = new Date();
+  // Compara tudo em minutos desde meia-noite, para ficar simples.
+  const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+  return minutosAgora > horas * 60 + minutos;
+}
