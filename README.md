@@ -1,56 +1,84 @@
-# Welcome to your Expo app 👋
+# HabitU
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo mobile de hábitos para estudantes universitários, desenvolvido como Projeto Integrador do curso de Análise e Desenvolvimento de Sistemas (EAD). O objetivo é ajudar estudantes a criar hábitos acadêmicos e de bem-estar e a acompanhar sua constância ao longo do mês.
 
-## Get started
+**Vídeo de demonstração:** https://www.youtube.com/watch?v=wohX-DzziDA
 
-1. Install dependencies
+## Funcionalidades
 
-   ```bash
-   npm install
-   ```
+- **RF01:** criar um hábito, com horário limite opcional
+- **RF02:** listar os hábitos salvos
+- **RF03:** excluir um hábito, com confirmação
+- **RF04:** marcar e desmarcar um hábito como feito no dia
+- **RF05:** calendário de progresso do mês, colorido conforme os hábitos feitos
+- **RF06:** aviso visual de atraso: se o horário limite passar e o hábito não estiver feito, o card fica vermelho (feito = verde, pendente = cinza)
 
-2. Start the app
+Os dados ficam salvos no próprio celular, e o app funciona offline, sem servidor.
 
-   ```bash
-   npx expo start
-   ```
+## Tecnologias
 
-In the output, you'll find options to open the app in a
+- React Native com Expo (SDK 58)
+- TypeScript
+- Expo Router (navegação por abas e modal)
+- AsyncStorage (armazenamento local)
+- Ionicons (`@expo/vector-icons`)
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Como rodar o projeto
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### O que instalar (só na primeira vez)
 
-## Get a fresh project
+1. **Node.js** (versão LTS): https://nodejs.org
+2. **Git**: https://git-scm.com
+3. **Expo Go** no celular (Play Store ou App Store)
 
-When you're ready, run:
+O Expo não precisa ser instalado à parte: ele vem junto com o projeto no `npm install`.
+
+### Passo a passo
 
 ```bash
-npm run reset-project
+git clone https://github.com/Jenn-So/HabitU.git
+cd HabitU
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Escaneie o QR code que aparece no terminal:
 
-### Other setup steps
+- **Android:** abra o Expo Go e toque em *Scan QR code*.
+- **iPhone:** aponte a câmera normal do celular para o QR code.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+O celular e o computador precisam estar na **mesma rede Wi-Fi**. Se não abrir, pare o Expo com `Ctrl + C` e rode `npx expo start --tunnel`.
 
-## Learn more
+Os hábitos ficam guardados só no celular de cada pessoa, então o app começa vazio.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Estrutura do projeto
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+src/
+├── app/
+│   ├── (tabs)/
+│   │   ├── _layout.tsx     # abas Hoje e Progresso
+│   │   ├── index.tsx       # tela Hoje
+│   │   └── progresso.tsx   # calendário do mês
+│   ├── _layout.tsx         # navegação principal
+│   └── novo-habito.tsx     # tela modal para criar hábito
+├── armazenamento.ts        # ler e salvar no AsyncStorage
+├── datas.ts                # data de hoje e horário vencido
+└── tipos.ts                # tipos Habito e Conclusoes
+docs/
+└── planejamento.md         # requisitos, modelo de dados e decisões
+```
 
-## Join the community
+## Como os dados são guardados
 
-Join our community of developers creating universal apps.
+- `habitos`: lista de hábitos `{ id, nome, criadoEm, horario? }`
+- `conclusoes`: um registro por dia com os ids dos hábitos feitos, por exemplo `{ "2026-11-15": ["1", "3"] }`
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Como cada dia tem a sua própria lista, no dia seguinte os hábitos voltam como "não feitos" sem nenhum processo extra.
+
+## Limitações e melhorias futuras
+
+- O aviso de atraso é visual, dentro do app. Notificações reais com o app fechado exigiriam a biblioteca `expo-notifications`.
+- Não há edição de hábito, login nem estatísticas.
+- O app roda pelo Expo Go. Ainda não há versão instalável (APK).
+- No calendário, a cor de cada dia considera o número atual de hábitos.
